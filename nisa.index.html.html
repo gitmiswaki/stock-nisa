@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B2545" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="売買代金＆NISA" />
+  <title>日本株 売買代金＆NISAランキング｜地合い・先物・売買代金・NISA人気を一画面で照会</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* クラシック金融情報端末（株探・QUICK・四季報風）スタイル定義 */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background-color: #F4F6F9;
+      color: #0F172A;
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 0;
+      padding: 0;
+    }
+    .font-mono-num {
+      font-family: "Consolas", "Monaco", "Roboto Mono", "Courier New", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* 1px実線罫線・角丸なしの厳格な端末フレーム */
+    .term-box {
+      background-color: #FFFFFF;
+      border: 1px solid #C5CED9;
+      border-radius: 0px;
+    }
+    .term-bar {
+      background-color: #E6ECF2;
+      border-bottom: 1px solid #C5CED9;
+      padding: 6px 10px;
+      font-weight: 700;
+      color: #0B2545;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .term-subbar {
+      background-color: #0B2545;
+      color: #FFFFFF;
+      padding: 5px 10px;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    /* フォルダタブ */
+    .folder-tab {
+      border: 1px solid #C5CED9;
+      border-bottom: none;
+      border-radius: 0px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background-color: #E2E8F0;
+      color: #475569;
+      margin-right: 3px;
+      position: relative;
+      top: 1px;
+    }
+    @media (min-width: 640px) {
+      .folder-tab {
+        font-size: 13px;
+        padding: 7px 14px;
+      }
+    }
+    .folder-tab.active {
+      background-color: #FFFFFF;
+      color: #0B2545;
+      border-top: 3px solid #0B2545;
+      border-bottom: 1px solid #FFFFFF;
+    }
+    /* フォーム部品・ボタン */
+    .term-input {
+      border: 1px solid #94A3B8;
+      border-radius: 0px;
+      padding: 4px 8px;
+      font-size: 13px;
+      background-color: #FFFFFF;
+      color: #0F172A;
+    }
+    .term-input:focus {
+      outline: none;
+      border-color: #0B2545;
+      background-color: #FEFCE8;
+    }
+    .term-btn-primary {
+      border: 1px solid #0B2545;
+      background-color: #0B2545;
+      color: #FFFFFF;
+      border-radius: 0px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .term-btn-primary:hover {
+      background-color: #163A63;
+    }
+    .term-btn-sub {
+      border: 1px solid #94A3B8;
+      background-color: #F8FAFC;
+      color: #1E293B;
+      border-radius: 0px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .term-btn-sub:hover {
+      background-color: #E2E8F0;
+    }
+    .term-btn-sub.active {
+      background-color: #0B2545;
+      color: #FFFFFF;
+      border-color: #0B2545;
+    }
+    /* 高密度ゼブラテーブル */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .data-table th {
+      background-color: #E9EEF4;
+      color: #0F172A;
+      font-weight: 700;
+      border: 1px solid #C5CED9;
+      padding: 5px 7px;
+      white-space: nowrap;
+    }
+    .data-table td {
+      border: 1px solid #D5DCE4;
+      padding: 5px 7px;
+      white-space: nowrap;
+    }
+    .data-table tbody tr:nth-child(even) {
+      background-color: #F8FAFC;
+    }
+    .data-table tbody tr:hover {
+      background-color: #E0F2FE;
+    }
+    .data-table tbody tr.selected-row {
+      background-color: #FEF3C7 !important;
+      font-weight: 700;
+    }
+    /* 日本株標準騰落カラー（プラス：赤 #C81E1E、マイナス：深緑 #156C3D） */
+    .c-up {
+      color: #C81E1E;
+    }
+    .c-down {
+      color: #156C3D;
+    }
+    .c-warn {
+      color: #B45309;
+    }
+    .c-flat {
+      color: #334155;
+    }
+    /* 種別バッジ */
+    .badge-stock {
+      background-color: #0B2545;
+      color: #FFFFFF;
+      padding: 1px 5px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .badge-fund {
+      background-color: #1E3A8A;
+      color: #FFFFFF;
+      padding: 1px 5px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .badge-etf {
+      background-color: #334155;
+      color: #FFFFFF;
+      padding: 1px 5px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    /* TradingView ウィジェット枠 */
+    .tv-widget-frame {
+      border: 1px solid #C5CED9;
+      background-color: #FFFFFF;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 最上部システムステータスバー -->
+  <div style="background-color: #061830; color: #CBD5E1; border-bottom: 1px solid #1E3A5F; font-size: 11px;">
+    <div class="max-w-7xl mx-auto px-3 py-1 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center gap-1 font-bold text-emerald-400">
+          <span>●</span> LIVE TERMINAL
+        </span>
+        <span>|</span>
+        <span>東証全市場（約4,000社）・新NISA（SBI/楽天）・日経225・CME先物・VIX・S&amp;P500</span>
+      </div>
+      <div class="flex items-center gap-2 font-mono-num">
+        <span id="last-fetched-time">読込時刻: --:--:--</span>
+        <span style="background-color: #1E3A5F; color: #FFFFFF; padding: 0px 6px;">PWA対応</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- メインヘッダーバー -->
+  <header style="background-color: #0B2545; color: #FFFFFF; border-bottom: 2px solid #061830;">
+    <div class="max-w-7xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span style="background-color: #FFFFFF; color: #0B2545; font-weight: 900; padding: 1px 6px; font-size: 11px; letter-spacing: 0.04em;">TSE &amp; NISA</span>
+          <h1 class="text-base sm:text-xl font-bold tracking-tight">日本株 売買代金＆NISAランキング</h1>
+        </div>
+        <p class="text-xs text-slate-300 mt-0.5">地合い・先物・売買代金・NISA人気を一画面で照会</p>
+      </div>
+
+      <!-- クイック操作ボタン群 -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button type="button" onclick="reloadAllDataAndWidgets()" class="px-2.5 py-1 bg-[#C81E1E] hover:bg-red-700 border border-red-300 text-white font-bold">
+          ↻ 最新データ・ライブ再取得
+        </button>
+        <button type="button" onclick="toggleDrawer('csv-drawer')" class="px-2.5 py-1 bg-[#1E3A5F] hover:bg-[#2A4E7C] border border-slate-400 text-white font-bold">
+          CSVデータ更新
+        </button>
+        <button type="button" onclick="toggleDrawer('pwa-guide-drawer')" class="px-2.5 py-1 bg-[#1E3A5F] hover:bg-[#2A4E7C] border border-slate-400 text-white font-bold">
+          ホーム画面追加
+        </button>
+      </div>
+    </div>
+
+    <!-- ホーム画面追加ガイド（折りたたみ） -->
+    <div id="pwa-guide-drawer" class="hidden max-w-7xl mx-auto px-3 pb-2.5">
+      <div class="bg-[#061830] border border-slate-500 p-2.5 text-xs text-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-bold text-white">【スマホアプリ化（ホーム画面追加 / APK化）案内】</span>
+          Android（Chrome）：右上「⋮」＞「ホーム画面に追加」／ iPhone（Safari）：下部「共有（□に↑）」＞「ホーム画面に追加」でアプリアイコン「売買代金＆NISA」として全画面起動できます。
+        </div>
+        <button type="button" onclick="toggleDrawer('pwa-guide-drawer')" class="px-2 py-0.5 bg-slate-700 text-white border border-slate-500">閉じる</button>
+      </div>
+    </div>
+
+    <!-- CSVデータ更新ドロワー（折りたたみ） -->
+    <div id="csv-drawer" class="hidden max-w-7xl mx-auto px-3 pb-2.5">
+      <div class="bg-white text-slate-900 border border-slate-400 p-2.5 space-y-2">
+        <div class="flex items-center justify-between border-b border-slate-300 pb-1">
+          <span class="font-bold text-[#0B2545]">■ ローカルCSVデータ取込・保存（ブラウザ内 localStorage 永続化）</span>
+          <button type="button" onclick="toggleDrawer('csv-drawer')" class="term-btn-sub py-0.5">閉じる</button>
+        </div>
+        <div class="bg-slate-50 border border-slate-300 p-1.5 text-[11px] font-mono-num text-slate-700 overflow-x-auto">
+          ヘッダ形式: code,assetType,name,market,sector,tvRank,tvOku,sbiNisaRank,sbiTrend,rakutenNisaRank,rakutenTrend,nisaHoldNote,price,changePct,metric,note
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="file" id="csv-file-input" accept=".csv" class="term-input text-xs" />
+          <button type="button" class="term-btn-primary" onclick="importCsvFile()">CSV取込・保存</button>
+          <button type="button" class="term-btn-sub" onclick="exportSampleCsv()">サンプルCSV出力</button>
+          <button type="button" class="term-btn-sub" onclick="resetDataset()">基準データに戻す</button>
+          <span id="csv-status-text" class="text-xs font-bold text-[#0B2545]"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- リアルタイム・ティッカーテープ（TradingView公式ライブ配信：日経225・CME先物・S&P500・ドル円・VIX） -->
+  <div class="border-b border-[#C5CED9] bg-white">
+    <div class="max-w-7xl mx-auto">
+      <div id="tv-ticker-tape-container" class="min-h-[46px]"></div>
+    </div>
+  </div>
+
+  <!-- メインコンテンツ -->
+  <main class="max-w-7xl mx-auto px-3 py-3 space-y-3">
+
+    <!-- =====================================================================
+         SECTION 1: リアルタイム地合いモニター（VIXミニチャート＋4指標＋概況＋確定値）
+         ===================================================================== -->
+    <section class="term-box">
+      <div class="term-bar flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span>■ 地合い・ライブモニター（日経225・シカゴCME先物・VIX指数・S&amp;P 500・指数概況）</span>
+          <span id="live-conn-badge" class="px-2 py-0.5 text-[11px] font-bold bg-[#156C3D] text-white">ライブ接続中</span>
+          <span id="auto-json-badge" class="px-2 py-0.5 text-[11px] font-bold bg-[#0B2545] text-white">内蔵基準データ</span>
+          <span id="live-widgets-timestamp" class="px-2 py-0.5 text-[11px] font-mono-num font-bold bg-white border border-slate-400 text-[#0B2545]">取得日時: --/-- --:--:--</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <label class="inline-flex items-center gap-1 cursor-pointer bg-white px-2 py-0.5 border border-slate-400 text-[11px]">
+            <input type="checkbox" id="auto-reload-chk" onchange="toggleAutoReload()" />
+            <span>60秒自動再取得</span>
+          </label>
+          <button type="button" class="term-btn-sub" onclick="toggleDrawer('fallback-edit-drawer')">
+            地合い数値手動更新 ▼
+          </button>
+        </div>
+      </div>
+
+      <div class="p-2.5 space-y-2.5">
+        <!-- 5カラム ライブウィジェットグリッド -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+          <!-- 1) 日経225先物/指数 -->
+          <div class="tv-widget-frame">
+            <div class="px-2 py-1 bg-[#F4F6F9] border-b border-[#C5CED9] text-[11px] font-bold text-[#0B2545] flex items-center justify-between gap-1">
+              <span>1) 日経225先物/指数</span>
+              <span class="font-mono-num text-[10px] text-slate-600 widget-sync-time">取得 --:--</span>
+            </div>
+            <div id="tv-widget-nky" class="h-[175px] flex items-center justify-center text-xs text-slate-400">
+              読込中...
+            </div>
+          </div>
+
+          <!-- 2) シカゴ日経平均先物 CME -->
+          <div class="tv-widget-frame">
+            <div class="px-2 py-1 bg-[#F4F6F9] border-b border-[#C5CED9] text-[11px] font-bold text-[#0B2545] flex items-center justify-between gap-1">
+              <span>2) シカゴ日経先物(CME)</span>
+              <span class="font-mono-num text-[10px] text-slate-600 widget-sync-time">取得 --:--</span>
+            </div>
+            <div id="tv-widget-cme" class="h-[175px] flex items-center justify-center text-xs text-slate-400">
+              読込中...
+            </div>
+          </div>
+
+          <!-- 3) VIX指数 -->
+          <div class="tv-widget-frame">
+            <div class="px-2 py-1 bg-[#FEF3C7] border-b border-[#C5CED9] text-[11px] font-bold text-[#92400E] flex items-center justify-between gap-1">
+              <span>3) VIX指数（恐怖指数）</span>
+              <span class="font-mono-num text-[10px] text-[#92400E] widget-sync-time">取得 --:--</span>
+            </div>
+            <div id="tv-widget-vix" class="h-[175px] flex items-center justify-center text-xs text-slate-400">
+              VIXチャート読込中...
+            </div>
+          </div>
+
+          <!-- 4) S&P 500 -->
+          <div class="tv-widget-frame">
+            <div class="px-2 py-1 bg-[#F4F6F9] border-b border-[#C5CED9] text-[11px] font-bold text-[#0B2545] flex items-center justify-between gap-1">
+              <span>4) S&amp;P 500</span>
+              <span class="font-mono-num text-[10px] text-slate-600 widget-sync-time">取得 --:--</span>
+            </div>
+            <div id="tv-widget-spx" class="h-[175px] flex items-center justify-center text-xs text-slate-400">
+              読込中...
+            </div>
+          </div>
+
+          <!-- 5) 米国市場・指数概況 -->
+          <div class="tv-widget-frame">
+            <div class="px-2 py-1 bg-[#F4F6F9] border-b border-[#C5CED9] text-[11px] font-bold text-[#0B2545] flex items-center justify-between gap-1">
+              <span>5) 米国市場・指数概況</span>
+              <span class="font-mono-num text-[10px] text-slate-600 widget-sync-time">取得 --:--</span>
+            </div>
+            <div id="tv-widget-overview" class="h-[175px] flex items-center justify-center text-xs text-slate-400">
+              指数一覧読込中...
+            </div>
+          </div>
+        </div>
+
+        <!-- 直下：クローズ確定値＆地合い判定ストリップ -->
+        <div class="border border-[#C5CED9] bg-[#F4F6F9] p-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-300">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold text-[#0B2545] text-xs">■ 直近クローズ確定値・地合い総合判定</span>
+              <span id="fallback-updated-at" class="px-2 py-0.5 text-[11px] font-mono-num bg-white border border-slate-400 text-slate-700">基準日時: 2026/12/07 大引け確定</span>
+              <span id="fallback-sentiment-badge" class="px-2 py-0.5 text-[11px] font-bold border"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="font-bold text-slate-600">外部直リンク：</span>
+              <a href="https://finance.yahoo.co.jp/quote/998407.O" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 bg-white border border-slate-400 text-[#0B2545] font-bold hover:bg-blue-50">Yahoo!ファイナンス ↗</a>
+              <a href="https://jp.investing.com/indices/volatility-s-p-500" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 bg-white border border-slate-400 text-[#C81E1E] font-bold hover:bg-red-50">Investing.com VIX ↗</a>
+              <a href="https://nikkei225jp.com/cme/" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 bg-white border border-slate-400 text-[#0B2545] font-bold hover:bg-blue-50">世界の株価(CME) ↗</a>
+            </div>
+          </div>
+
+          <!-- 確定値4列グリッド -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-2 font-mono-num text-xs">
+            <div class="bg-white border border-slate-300 px-2.5 py-1.5 flex items-center justify-between">
+              <span class="text-slate-600 font-sans text-[11px] font-bold">日経225先物(大阪)</span>
+              <span id="fb-disp-nk" class="font-bold text-[#0B2545]">60,150 円</span>
+            </div>
+            <div class="bg-white border border-slate-300 px-2.5 py-1.5 flex items-center justify-between">
+              <span class="text-slate-600 font-sans text-[11px] font-bold">シカゴCME先物</span>
+              <span id="fb-disp-cme" class="font-bold c-up">60,195 円 [大阪比+45円]</span>
+            </div>
+            <div class="bg-white border border-amber-400 px-2.5 py-1.5 flex items-center justify-between">
+              <span class="text-[#92400E] font-sans text-[11px] font-bold">VIX指数（恐怖指数）</span>
+              <span id="fb-disp-vix" class="font-bold c-warn">21.68 (+3.22 / +17.44%)</span>
+            </div>
+            <div class="bg-white border border-slate-300 px-2.5 py-1.5 flex items-center justify-between">
+              <span class="text-slate-600 font-sans text-[11px] font-bold">S&amp;P 500</span>
+              <span id="fb-disp-spx" class="font-bold c-down">7,297.07 (-1.47%)</span>
+            </div>
+          </div>
+
+          <div id="fallback-comment-text" class="mt-2 text-xs text-slate-700 leading-snug"></div>
+
+          <!-- 地合い数値手動更新ドロワー -->
+          <div id="fallback-edit-drawer" class="hidden mt-2.5 pt-2.5 border-t border-slate-300">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end text-xs">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">日経225先物(円)</label>
+                <input type="number" id="fb-in-nk" class="term-input w-full font-mono-num" step="10" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">シカゴCME先物(円)</label>
+                <input type="number" id="fb-in-cme" class="term-input w-full font-mono-num" step="10" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">VIX指数(pt)</label>
+                <input type="number" id="fb-in-vix" class="term-input w-full font-mono-num" step="0.01" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">S&amp;P 500(pt)</label>
+                <input type="number" id="fb-in-spx" class="term-input w-full font-mono-num" step="0.1" />
+              </div>
+              <div class="col-span-2 sm:col-span-1 flex gap-1">
+                <button type="button" class="term-btn-primary flex-1 py-1.5" onclick="saveFallbackValues()">更新反映</button>
+                <button type="button" class="term-btn-sub py-1.5" onclick="resetFallbackValues()">最新確定値</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 2: 銘柄・ファンド横断照会シート（画面中段）
+         ===================================================================== -->
+    <section id="lookup-section">
+      <div class="flex flex-wrap items-end border-b border-[#C5CED9] pl-1">
+        <button id="tab-btn-search" class="folder-tab active" onclick="switchLookupTab('search')">
+          1. 銘柄・ファンド横断照会
+        </button>
+        <button id="tab-btn-reverse" class="folder-tab" onclick="switchLookupTab('reverse')">
+          2. 売買代金から順位逆算（任意銘柄用）
+        </button>
+      </div>
+
+      <!-- タブ1：銘柄・ファンド横断照会 -->
+      <div id="tab-pane-search" class="term-box border-t-0 p-2.5">
+        <div class="flex flex-col md:flex-row md:items-center gap-2">
+          <label for="search-input" class="font-bold text-[#0B2545] whitespace-nowrap">
+            コード／銘柄・愛称：
+          </label>
+          <div class="relative flex-1 max-w-2xl flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <input
+                type="text"
+                id="search-input"
+                class="term-input w-full"
+                placeholder="例：8766、5020、285A、8306、2914、9432、東京海上、エネオス、オルカン、S&P500、FANG+"
+                autocomplete="off"
+              />
+              <div
+                id="suggest-box"
+                class="hidden absolute left-0 right-0 top-full mt-0.5 bg-white border border-[#0B2545] z-30 max-h-72 overflow-y-auto shadow-md"
+              ></div>
+            </div>
+            <button type="button" class="term-btn-primary whitespace-nowrap" onclick="submitSearch()">照会</button>
+            <button type="button" class="term-btn-sub whitespace-nowrap" onclick="clearSearch()">クリア</button>
+          </div>
+          <div class="text-[11px] text-slate-600">
+            ※コード・銘柄名を入力し候補選択または「照会」／収録外コードも即座に照会可能
+          </div>
+        </div>
+
+        <!-- クイック選択ボタン -->
+        <div class="mt-2 pt-1.5 border-t border-slate-200 flex flex-wrap items-center gap-1 text-xs">
+          <span class="font-bold text-slate-700 mr-1">主要照会：</span>
+          <button type="button" class="term-btn-sub" onclick="selectRecord('8766')">8766 東京海上HD</button>
+          <button type="button" class="term-btn-sub" onclick="selectRecord('5020')">5020 ENEOS</button>
+          <button type="button" class="term-btn-sub" onclick="selectRecord('285A')">285A キオクシアHD</button>
+          <button type="button" class="term-btn-sub" onclick="selectRecord('8306')">8306 三菱UFJ</button>
+          <button type="button" class="term-btn-sub" onclick="selectRecord('2914')">2914 JT</button>
+          <button type="button" class="term-btn-sub" onclick="selectRecord('9432')">9432 NTT</button>
+          <button type="button" class="term-btn-sub" onclick="selectRecord('FUND01')">オルカン</button>
+          <button type="button" class="term-btn-sub" onclick="selectRecord('FUND02')">S&amp;P500</button>
+          <button type="button" class="term-btn-sub" onclick="selectRecord('FUND05')">FANG+</button>
+        </div>
+      </div>
+
+      <!-- タブ2：売買代金から順位逆算（任意銘柄用） -->
+      <div id="tab-pane-reverse" class="hidden term-box border-t-0 p-2.5">
+        <div class="text-xs text-slate-700 mb-2">
+          収録外の中小型株や場中データについて、本日の<strong>売買代金（億円）</strong>を入力すると、東証全市場（約4,000社中）での推定順位および流動性ランクを算出します。
+        </div>
+        <div class="flex flex-wrap items-end gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">銘柄コード・名称（任意メモ）</label>
+            <input type="text" id="rev-name-input" class="term-input w-48" placeholder="例：6629 テクノホライゾン" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">本日の売買代金（億円）</label>
+            <input type="number" id="rev-oku-input" class="term-input w-32 text-right font-mono-num font-bold" value="393.7" step="0.1" min="0.01" />
+          </div>
+          <div>
+            <button type="button" class="term-btn-primary" onclick="calculateReverseRank()">順位逆算</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1 text-[11px] ml-auto">
+            <span class="text-slate-600">金額クイック入力：</span>
+            <button type="button" class="term-btn-sub" onclick="quickReverse(1000)">1,000億円</button>
+            <button type="button" class="term-btn-sub" onclick="quickReverse(393.7)">393.7億円</button>
+            <button type="button" class="term-btn-sub" onclick="quickReverse(137.9)">137.9億円</button>
+            <button type="button" class="term-btn-sub" onclick="quickReverse(30)">30億円</button>
+            <button type="button" class="term-btn-sub" onclick="quickReverse(10)">10億円</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 選択銘柄の横断照会シート -->
+      <div id="detail-sheet" class="term-box border-t-0">
+        <!-- JSで描画 -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 3: デュアル・ランキング並列テーブル（左右2カラム＆スマホ切替）
+         ===================================================================== -->
+    <section class="space-y-2">
+      <!-- レイアウト切替バー -->
+      <div class="term-box p-2 flex flex-wrap items-center justify-between gap-2 bg-[#E6ECF2]">
+        <div class="font-bold text-[#0B2545]">
+          ■ デュアル・ランキング並列テーブル（東証 売買代金 × NISA買付け 同時比較）
+        </div>
+        <div class="flex flex-wrap items-center gap-1">
+          <button type="button" id="mode-btn-dual" class="term-btn-sub active" onclick="setDisplayMode('dual')">[ 2列並列表示 ]</button>
+          <button type="button" id="mode-btn-tv" class="term-btn-sub" onclick="setDisplayMode('tv')">[ 売買代金のみ ]</button>
+          <button type="button" id="mode-btn-nisa" class="term-btn-sub" onclick="setDisplayMode('nisa')">[ NISAのみ ]</button>
+        </div>
+      </div>
+
+      <!-- 2カラム並列グリッド -->
+      <div id="dual-grid-container" class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+
+        <!-- 左カラム：【東証 売買代金ランキング】 -->
+        <div id="panel-tv-rank" class="term-box">
+          <div class="term-subbar flex-wrap gap-1">
+            <span>【左表】東証 売買代金ランキング</span>
+            <div class="flex items-center gap-2 font-mono-num text-[11px] font-normal">
+              <span id="tv-data-timestamp" class="bg-[#163A63] px-1.5 py-0.5 border border-slate-400">基準: 2026/12/07 15:30大引け</span>
+              <span id="tv-count-label"></span>
+            </div>
+          </div>
+
+          <!-- 左表フィルタバー -->
+          <div class="p-2 bg-[#F4F6F9] border-b border-[#C5CED9] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" id="tv-mkt-ALL" class="term-btn-sub active" onclick="setTvMarket('ALL')">全市場</button>
+              <button type="button" id="tv-mkt-プライム" class="term-btn-sub" onclick="setTvMarket('プライム')">プライム</button>
+              <button type="button" id="tv-mkt-スタンダード" class="term-btn-sub" onclick="setTvMarket('スタンダード')">スタンダード</button>
+              <button type="button" id="tv-mkt-グロース" class="term-btn-sub" onclick="setTvMarket('グロース')">グロース</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <label for="tv-band-select" class="text-[11px] font-bold text-slate-700">順位帯：</label>
+              <select id="tv-band-select" class="term-input py-0.5 text-xs" onchange="renderTvTable()">
+                <option value="TOP10">トップ10</option>
+                <option value="TOP30">トップ30</option>
+                <option value="ALL" selected>全収録銘柄</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="text-center w-14">順位</th>
+                  <th class="text-center w-16">コード</th>
+                  <th class="text-left">銘柄名</th>
+                  <th class="text-center w-22">市場</th>
+                  <th class="text-right w-24">売買代金[億円]</th>
+                  <th class="text-right w-20">前日比</th>
+                </tr>
+              </thead>
+              <tbody id="tv-tbody">
+                <!-- JSで描画 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 右カラム：【NISA 買付けランキング（SBI証券・楽天証券）】 -->
+        <div id="panel-nisa-rank" class="term-box">
+          <div class="term-subbar flex-wrap gap-1" style="background-color: #163A63;">
+            <span>【右表】NISA 買付けランキング（SBI証券・楽天証券）</span>
+            <div class="flex items-center gap-2 font-mono-num text-[11px] font-normal">
+              <span id="nisa-data-timestamp" class="bg-[#0B2545] px-1.5 py-0.5 border border-slate-400">集計基準: 2026/12/07週次確定</span>
+              <span id="nisa-count-label"></span>
+            </div>
+          </div>
+
+          <!-- 右表カテゴリ＆ソートバー -->
+          <div class="p-2 bg-[#F4F6F9] border-b border-[#C5CED9] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" id="nisa-cat-stock" class="term-btn-sub active" onclick="setNisaCategory('stock')">国内株式</button>
+              <button type="button" id="nisa-cat-fund" class="term-btn-sub" onclick="setNisaCategory('fund')">投資信託</button>
+              <button type="button" id="nisa-cat-etf" class="term-btn-sub" onclick="setNisaCategory('etf')">国内ETF</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <label for="nisa-sort-select" class="text-[11px] font-bold text-slate-700">並び順：</label>
+              <select id="nisa-sort-select" class="term-input py-0.5 text-xs" onchange="renderNisaTable()">
+                <option value="avg" selected>総合順位</option>
+                <option value="sbi">SBI証券順</option>
+                <option value="rakuten">楽天証券順</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="text-center w-14">総合順</th>
+                  <th class="text-center w-16">コード</th>
+                  <th class="text-left">銘柄 / ファンド名</th>
+                  <th class="text-center w-16">SBI順</th>
+                  <th class="text-center w-16">楽天順</th>
+                  <th class="text-center w-16">種別</th>
+                </tr>
+              </thead>
+              <tbody id="nisa-tbody">
+                <!-- JSで描画 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- フッター -->
+    <footer class="term-box p-2.5 text-[11px] text-slate-600 leading-relaxed">
+      <div class="font-bold text-slate-800 mb-0.5">【日本株 売買代金＆NISAランキング 端末仕様・注記】</div>
+      <ul class="list-disc pl-5 space-y-0.5">
+        <li>VIX指数ウィジェットはCBOEライセンス制限を回避してライブ推移を表示するため <span class="font-mono-num">CAPITALCOM:VIX</span> ミニチャートを採用しています。取引時間外や通信環境によって数値が出ない場合は、直下の「2026年12月5日クローズ確定値（週末基準）・地合い総合判定（大阪先物 60,150円 / CME 60,195円 / VIX 21.68 / S&amp;P500 7,297.07）」または外部直リンクをご活用ください。</li>
+        <li>左右のランキング表の行をクリックすると、中段の「銘柄・ファンド横断照会シート」に東証売買代金順位・NISA買付順位・保有残高ランク・需給フロー判定が即座に反映されます。</li>
+      </ul>
+    </footer>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 3. 直近クローズ確定値・地合い総合判定ストリップ
+    // =========================================================================
+    const FB_STORAGE_KEY = "jp_stock_nisa_fallback_20261208_v5";
+
+    const DEFAULT_FALLBACK = {
+      nk: 60150,
+      cme: 60195,
+      vix: 21.68,
+      spx: 7297.07,
+      updatedAt: "2026/12/07 15:30 大引け確定"
+    };
+
+    let fallbackValues = loadFallbackValues();
+// ... existing code ... -->
+    // =========================================================================
+    // 4. 収録データセット（2026/12/07大引け・Yahoo!ファイナンス／東証売買代金準拠）
+    // =========================================================================
+    const DATA_STORAGE_KEY = "jp_stock_nisa_dataset_20261208_v5";
+    const TOTAL_LISTED_STOCKS = 4000;
+
+    const DEFAULT_RECORDS = [
+      // --- 国内株式（東証全市場売買代金上位順：1位キオクシア、2位アドバンテスト、3位SBG…15位三菱UFJ） ---
+      { code: "285A", assetType: "stock", assetLabel: "国内株", name: "キオクシアホールディングス", aliases: "きおくしあ kioxia 半導体 メモリ", market: "プライム", sector: "電気機器", tvRank: 1, tvOku: 3890.4, sbiNisaRank: 1, sbiTrend: "↑", rakutenNisaRank: 1, rakutenTrend: "↑", nisaHoldNote: "SBI残高12位 / 楽天残高15位", price: 8920, changePct: 5.56, metric: "売買代金1位・NISA1位", note: "東証売買代金1位＆NISA買付SBI/楽天ともに1位の最注目半導体メモリ主力" },
+      { code: "6857", assetType: "stock", assetLabel: "国内株", name: "アドバンテスト", aliases: "あどばんてすと 半導体 テスタ", market: "プライム", sector: "電気機器", tvRank: 2, tvOku: 3412.0, sbiNisaRank: 14, sbiTrend: "→", rakutenNisaRank: 16, rakutenTrend: "→", nisaHoldNote: "SBI残高18位 / 楽天残高20位", price: 9640, changePct: 1.69, metric: "AI半導体検査首位", note: "東証売買代金2位。機関・海外勢の短期・主力資金が集中" },
+      { code: "9984", assetType: "stock", assetLabel: "国内株", name: "ソフトバンクグループ", aliases: "そふとばんくぐるーぷ sbg ai arm", market: "プライム", sector: "情報・通信業", tvRank: 3, tvOku: 2745.8, sbiNisaRank: 2, sbiTrend: "↑", rakutenNisaRank: 5, rakutenTrend: "↑", nisaHoldNote: "SBI残高11位 / 楽天残高13位", price: 9980, changePct: 3.74, metric: "AI・Arm投資主力", note: "売買代金3位・SBI NISA2位・楽天5位の機関×個人両輪主力" },
+      { code: "4062", assetType: "stock", assetLabel: "国内株", name: "イビデン", aliases: "いびでん icパッケージ 半導体基板", market: "プライム", sector: "電気機器", tvRank: 4, tvOku: 2180.5, sbiNisaRank: 22, sbiTrend: "↑", rakutenNisaRank: 24, rakutenTrend: "↑", nisaHoldNote: "AIサーバー向け基板主力", price: 6450, changePct: 4.88, metric: "AI半導体パッケージ", note: "東証売買代金4位に急浮上したAIサーバー向けICパッケージ主力" },
+      { code: "6920", assetType: "stock", assetLabel: "国内株", name: "レーザーテック", aliases: "れーざーてっく 半導体 euv", market: "プライム", sector: "電気機器", tvRank: 5, tvOku: 1995.2, sbiNisaRank: null, sbiTrend: "―", rakutenNisaRank: null, rakutenTrend: "―", nisaHoldNote: "NISA買付ランク圏外", price: 18120, changePct: -1.79, metric: "EUVマスク検査独占", note: "東証売買代金5位。プロ・短期回転売買主導の値がさ株" },
+      { code: "8035", assetType: "stock", assetLabel: "国内株", name: "東京エレクトロン", aliases: "とうきょうえれくとろん 半導体 製造装置", market: "プライム", sector: "電気機器", tvRank: 6, tvOku: 1860.4, sbiNisaRank: 18, sbiTrend: "→", rakutenNisaRank: 20, rakutenTrend: "→", nisaHoldNote: "NISA成長枠中堅クラス", price: 24850, changePct: 1.02, metric: "配当利回り 2.35%", note: "半導体製造装置国内首位。値がさ株のため機関・大口売買が中心" },
+      { code: "5803", assetType: "stock", assetLabel: "国内株", name: "フジクラ", aliases: "ふじくら 電線 データセンター 光ファイバ", market: "プライム", sector: "非鉄金属", tvRank: 7, tvOku: 1690.7, sbiNisaRank: 4, sbiTrend: "↑", rakutenNisaRank: 6, rakutenTrend: "↑", nisaHoldNote: "SBI残高16位 / 楽天残高18位", price: 6340, changePct: 3.59, metric: "データセンター電線首位", note: "AIインフラ・光ファイバ需要で売買代金7位＆NISAトップ6入り" },
+      { code: "6146", assetType: "stock", assetLabel: "国内株", name: "ディスコ", aliases: "でぃすこ 半導体 切断研削", market: "プライム", sector: "機械", tvRank: 8, tvOku: 1520.0, sbiNisaRank: null, sbiTrend: "―", rakutenNisaRank: null, rakutenTrend: "―", nisaHoldNote: "単元400万円超のためNISA圏外", price: 43800, changePct: 1.39, metric: "半導体後工程装置", note: "超値がさ半導体株。機関・プロ投資家主体の流動性トップ層" },
+      { code: "7011", assetType: "stock", assetLabel: "国内株", name: "三菱重工業", aliases: "みつびしじゅうこうぎょう 防衛 エネルギー", market: "プライム", sector: "機械", tvRank: 9, tvOku: 1410.3, sbiNisaRank: 7, sbiTrend: "↓", rakutenNisaRank: 8, rakutenTrend: "↓", nisaHoldNote: "SBI残高13位 / 楽天残高11位", price: 2390, changePct: 1.92, metric: "防衛・ガスタービン", note: "売買代金9位・NISA買付トップ8入りの国策・防衛主力銘柄" },
+      { code: "6501", assetType: "stock", assetLabel: "国内株", name: "日立製作所", aliases: "ひたちせいさくしょ インフラ dx", market: "プライム", sector: "電気機器", tvRank: 10, tvOku: 1285.9, sbiNisaRank: 17, sbiTrend: "→", rakutenNisaRank: 17, rakutenTrend: "→", nisaHoldNote: "NISA成長枠大型主力", price: 4040, changePct: 1.51, metric: "社会インフラ・Lumada", note: "重電・IT大型主力。海外機関投資家の保有比率が高い銘柄" },
+      { code: "7203", assetType: "stock", assetLabel: "国内株", name: "トヨタ自動車", aliases: "とよたじどうしゃ 車 自動車 トヨタ", market: "プライム", sector: "輸送用機器", tvRank: 11, tvOku: 1190.5, sbiNisaRank: 15, sbiTrend: "→", rakutenNisaRank: 14, rakutenTrend: "→", nisaHoldNote: "SBI残高4位 / 楽天残高5位", price: 2810, changePct: 1.08, metric: "配当利回り 2.75%", note: "日本株時価総額首位。NISA保有残高でもトップ5常連のコア銘柄" },
+      { code: "5802", assetType: "stock", assetLabel: "国内株", name: "住友電気工業", aliases: "すみともでんこう 電線 自動車部品", market: "プライム", sector: "非鉄金属", tvRank: 12, tvOku: 1120.4, sbiNisaRank: 23, sbiTrend: "↑", rakutenNisaRank: 25, rakutenTrend: "→", nisaHoldNote: "データセンター関連主力", price: 3180, changePct: 2.25, metric: "電線・光通信インフラ", note: "AIデータセンター向け光製品需要で売買代金上位定着" },
+      { code: "9983", assetType: "stock", assetLabel: "国内株", name: "ファーストリテイリング", aliases: "ふぁーすとりていりんぐ ユニクロ", market: "プライム", sector: "小売業", tvRank: 13, tvOku: 1045.0, sbiNisaRank: null, sbiTrend: "―", rakutenNisaRank: null, rakutenTrend: "―", nisaHoldNote: "単元500万円超のためNISA圏外", price: 51800, changePct: 0.78, metric: "日経平均寄与度1位", note: "値がさ指数寄与度トップ。先物裁定・機関投資家の売買が主軸" },
+      { code: "8316", assetType: "stock", assetLabel: "国内株", name: "三井住友フィナンシャルグループ", aliases: "みついすみとも smfg メガバンク 高配当", market: "プライム", sector: "銀行業", tvRank: 14, tvOku: 982.7, sbiNisaRank: 6, sbiTrend: "→", rakutenNisaRank: 11, rakutenTrend: "→", nisaHoldNote: "SBI残高6位 / 楽天残高14位", price: 3810, changePct: 1.87, metric: "配当利回り 3.50%", note: "売買代金14位・SBI NISA6位。累進配当政策で個人人気も高い" },
+      { code: "8306", assetType: "stock", assetLabel: "国内株", name: "三菱UFJフィナンシャル・グループ", aliases: "みつびしゆーえふじぇい mufg メガバンク 高配当", market: "プライム", sector: "銀行業", tvRank: 15, tvOku: 945.6, sbiNisaRank: 3, sbiTrend: "→", rakutenNisaRank: 3, rakutenTrend: "↑", nisaHoldNote: "SBI残高2位 / 楽天残高3位", price: 3228, changePct: 1.45, metric: "配当利回り 3.20%", note: "売買代金15位・NISA買付SBI/楽天3位・保有残高トップ3の超王道メガバンク" },
+      { code: "7974", assetType: "stock", assetLabel: "国内株", name: "任天堂", aliases: "にんてんどう ゲーム switch", market: "プライム", sector: "その他製品", tvRank: 16, tvOku: 875.3, sbiNisaRank: 16, sbiTrend: "→", rakutenNisaRank: 13, rakutenTrend: "→", nisaHoldNote: "個人ファン・長期保有厚い", price: 8620, changePct: 0.94, metric: "次世代機期待・好財務", note: "グローバルエンタメ主力。長期NISA保有層も多い" },
+      { code: "6758", assetType: "stock", assetLabel: "国内株", name: "ソニーグループ", aliases: "そにーぐるーぷ ゲーム イメージセンサー", market: "プライム", sector: "電気機器", tvRank: 17, tvOku: 812.4, sbiNisaRank: 19, sbiTrend: "→", rakutenNisaRank: 18, rakutenTrend: "→", nisaHoldNote: "株式分割後個人参加拡大", price: 3165, changePct: 1.44, metric: "エンタメ・半導体", note: "分割後の個人買いと機関売買が交錯するグローバル主力株" },
+      { code: "8058", assetType: "stock", assetLabel: "国内株", name: "三菱商事", aliases: "みつびししょうじ 商社 総合商社 高配当", market: "プライム", sector: "卸売業", tvRank: 18, tvOku: 748.1, sbiNisaRank: 12, sbiTrend: "→", rakutenNisaRank: 12, rakutenTrend: "→", nisaHoldNote: "SBI残高3位 / 楽天残高4位", price: 2730, changePct: 1.49, metric: "配当利回り 3.30%", note: "総合商社筆頭。累進配当でNISA保有残高トップ4の定番" },
+      { code: "8411", assetType: "stock", assetLabel: "国内株", name: "みずほフィナンシャルグループ", aliases: "みずほ メガバンク 銀行 高配当", market: "プライム", sector: "銀行業", tvRank: 19, tvOku: 690.5, sbiNisaRank: 13, sbiTrend: "→", rakutenNisaRank: 15, rakutenTrend: "→", nisaHoldNote: "SBI残高14位 / 楽天残高15位", price: 3940, changePct: 1.29, metric: "配当利回り 3.35%", note: "金利上昇メリット＆連続増配で銀行セクター上位" },
+      { code: "2914", assetType: "stock", assetLabel: "国内株", name: "日本たばこ産業（JT）", aliases: "にほんたばこ じぇいてぃー jt 高配当", market: "プライム", sector: "食料品", tvRank: 20, tvOku: 520.7, sbiNisaRank: 5, sbiTrend: "↓", rakutenNisaRank: 10, rakutenTrend: "→", nisaHoldNote: "SBI残高5位 / 楽天残高2位", price: 4245, changePct: 0.83, metric: "配当利回り 4.35%", note: "売買代金20位・SBI NISA5位・楽天保有残高2位の高配当定番" },
+      { code: "8766", assetType: "stock", assetLabel: "国内株", name: "東京海上ホールディングス", aliases: "とうきょうかいじょう 保険 損保 高配当", market: "プライム", sector: "保険業", tvRank: 24, tvOku: 432.5, sbiNisaRank: 8, sbiTrend: "↑", rakutenNisaRank: 4, rakutenTrend: "↓", nisaHoldNote: "SBI残高9位 / 楽天残高8位", price: 5940, changePct: 0.85, metric: "配当利回り 3.40%", note: "売買代金24位・NISA買付楽天4位／SBI8位の安定主力" },
+      { code: "9432", assetType: "stock", assetLabel: "国内株", name: "NTT（日本電信電話）", aliases: "にほんでんしんでんわ えぬてぃーてぃー 通信 高配当", market: "プライム", sector: "情報・通信業", tvRank: 26, tvOku: 395.9, sbiNisaRank: 13, sbiTrend: "→", rakutenNisaRank: 12, rakutenTrend: "→", nisaHoldNote: "SBI残高1位 / 楽天残高1位", price: 157.5, changePct: 0.45, metric: "NISA保有残高1位", note: "1.5万円台で購入可能。SBI・楽天ともにNISA保有残高トップの国民的銘柄" },
+      { code: "7013", assetType: "stock", assetLabel: "国内株", name: "IHI", aliases: "あいえいちあい 防衛 航空宇宙", market: "プライム", sector: "機械", tvRank: 34, tvOku: 310.4, sbiNisaRank: 21, sbiTrend: "↑", rakutenNisaRank: 19, rakutenTrend: "↑", nisaHoldNote: "防衛・航空エンジン主力", price: 8560, changePct: 1.66, metric: "航空・防衛関連", note: "防衛・航空エンジン需要で売買代金上位定着" },
+      { code: "9433", assetType: "stock", assetLabel: "国内株", name: "KDDI", aliases: "けーでぃーでぃーあい 通信 高配当", market: "プライム", sector: "情報・通信業", tvRank: 40, tvOku: 268.1, sbiNisaRank: 20, sbiTrend: "→", rakutenNisaRank: 21, rakutenTrend: "→", nisaHoldNote: "連続増配・高配当通信", price: 4935, changePct: 0.51, metric: "配当利回り 3.05%", note: "20期超の連続増配銘柄。ディフェンシブ高配当株として人気" },
+      { code: "4755", assetType: "stock", assetLabel: "国内株", name: "楽天グループ", aliases: "らくてんぐるーぷ 株主優待 通信", market: "プライム", sector: "サービス業", tvRank: 52, tvOku: 205.0, sbiNisaRank: 9, sbiTrend: "→", rakutenNisaRank: 9, rakutenTrend: "↓", nisaHoldNote: "SBI残高17位 / 楽天残高12位", price: 951, changePct: 0.96, metric: "モバイル通信優待", note: "10万円未満で買える優待株。SBI・楽天ともにNISA買付9位" },
+      { code: "8267", assetType: "stock", assetLabel: "国内株", name: "イオン", aliases: "いおん aeon 株主優待 小売", market: "プライム", sector: "小売業", tvRank: 58, tvOku: 182.5, sbiNisaRank: 11, sbiTrend: "→", rakutenNisaRank: 2, rakutenTrend: "→", nisaHoldNote: "SBI残高14位 / 楽天残高7位", price: 3800, changePct: 0.40, metric: "オーナーズカード優待", note: "株主優待人気が圧倒的で楽天証券NISA買付2位" },
+      { code: "5016", assetType: "stock", assetLabel: "国内株", name: "JX金属", aliases: "じぇいえっくすきんぞく 半導体材料 銅", market: "プライム", sector: "非鉄金属", tvRank: 64, tvOku: 165.2, sbiNisaRank: 14, sbiTrend: "→", rakutenNisaRank: 7, rakutenTrend: "↑", nisaHoldNote: "楽天NISA7位・新規人気", price: 1210, changePct: 2.11, metric: "配当利回り 3.10%", note: "半導体スパッタリングターゲット首位。10万円台で買え楽天NISA7位" },
+      { code: "5020", assetType: "stock", assetLabel: "国内株", name: "ENEOSホールディングス", aliases: "えねおす 石油 エネルギー 高配当", market: "プライム", sector: "石油・石炭製品", tvRank: 76, tvOku: 142.3, sbiNisaRank: 24, sbiTrend: "→", rakutenNisaRank: 22, rakutenTrend: "→", nisaHoldNote: "SBI・楽天ともに残高20位圏", price: 1218, changePct: 0.95, metric: "配当利回り 3.45%", note: "10万円台で買える高配当エネルギー主力" },
+      { code: "1605", assetType: "stock", assetLabel: "国内株", name: "INPEX", aliases: "いんぺっくす 資源 エネルギー 高配当", market: "プライム", sector: "鉱業", tvRank: 98, tvOku: 108.4, sbiNisaRank: 19, sbiTrend: "→", rakutenNisaRank: 19, rakutenTrend: "→", nisaHoldNote: "SBI残高8位 / 楽天残高10位", price: 2160, changePct: 0.70, metric: "配当利回り 3.95%", note: "資源高配当＆QUOカード優待でNISA保有残高トップ10常連" },
+      { code: "5253", assetType: "stock", assetLabel: "国内株", name: "カバー", aliases: "かばー ホロライブ vtuber グロース", market: "グロース", sector: "情報・通信業", tvRank: 115, tvOku: 94.2, sbiNisaRank: 28, sbiTrend: "↑", rakutenNisaRank: 26, rakutenTrend: "↑", nisaHoldNote: "グロース市場代表銘柄", price: 2720, changePct: 1.49, metric: "グロース売買代金上位", note: "東証グロース市場の売買代金主力。個人投資家の短期・中期人気が高い" },
+      { code: "215A", assetType: "stock", assetLabel: "国内株", name: "タイミー", aliases: "たいみー スキマバイト グロース", market: "グロース", sector: "サービス業", tvRank: 196, tvOku: 45.1, sbiNisaRank: null, sbiTrend: "―", rakutenNisaRank: null, rakutenTrend: "―", nisaHoldNote: "グロース市場主力", price: 1665, changePct: 1.52, metric: "スポットワーク首位", note: "グロース市場の活況銘柄。成長期待の機関・個人資金が参加" },
+      { code: "2782", assetType: "stock", assetLabel: "国内株", name: "セリア", aliases: "せりあ 100円ショップ スタンダード", market: "スタンダード", sector: "小売業", tvRank: 284, tvOku: 24.5, sbiNisaRank: null, sbiTrend: "―", rakutenNisaRank: null, rakutenTrend: "―", nisaHoldNote: "スタンダード市場主力", price: 2955, changePct: 0.51, metric: "スタンダード売買上位", note: "東証スタンダード市場を代表する高収益小売主力株" },
+      { code: "6629", assetType: "stock", assetLabel: "国内株", name: "テクノホライゾン", aliases: "てくのほらいぞん 光学 教育it スタンダード", market: "スタンダード", sector: "電気機器", tvRank: 315, tvOku: 20.1, sbiNisaRank: null, sbiTrend: "―", rakutenNisaRank: null, rakutenTrend: "―", nisaHoldNote: "スタンダード活況株", price: 538, changePct: 1.51, metric: "スタンダード出来高上位", note: "東証スタンダード市場で個人投資家の商いが活発な中小型株" },
+
+      // --- 投資信託（つみたて・成長：6ファンド） ---
+      { code: "FUND01", assetType: "fund", assetLabel: "投資信託", name: "eMAXIS Slim 全世界株式（オール・カントリー）", aliases: "おるかん おーるかんとりー emaxis slim 全世界", market: "公募投信", sector: "投資信託", tvRank: null, tvOku: null, sbiNisaRank: 1, sbiTrend: "→", rakutenNisaRank: 1, rakutenTrend: "→", nisaHoldNote: "SBI残高1位 / 楽天残高1位", price: 35619, changePct: 0.72, metric: "純資産 13.6兆円", note: "SBI・楽天ともに買付金額・積立設定件数不動の1位（NISA王道ファンド）" },
+      { code: "FUND02", assetType: "fund", assetLabel: "投資信託", name: "eMAXIS Slim 米国株式（S&P500）", aliases: "えすあんどぴー500 sp500 emaxis slim 米国株", market: "公募投信", sector: "投資信託", tvRank: null, tvOku: null, sbiNisaRank: 2, sbiTrend: "→", rakutenNisaRank: 2, rakutenTrend: "→", nisaHoldNote: "SBI残高2位 / 楽天残高2位", price: 43969, changePct: 0.09, metric: "純資産 13.1兆円", note: "オルカンと双璧をなす米国株インデックスの定番（SBI・楽天ともに2位）" },
+      { code: "FUND03", assetType: "fund", assetLabel: "投資信託", name: "SBI・V・S&P500インデックス・ファンド", aliases: "sbi v sp500 ばんがーど 米国株", market: "公募投信", sector: "投資信託", tvRank: null, tvOku: null, sbiNisaRank: 3, sbiTrend: "→", rakutenNisaRank: null, rakutenOut: "圏外", rakutenTrend: "―", nisaHoldNote: "SBI残高3位（SBI専用系）", price: 38514, changePct: 0.84, metric: "純資産 2.9兆円", note: "SBI証券の看板S&P500ファンド（VOO投資・SBI NISA 3位）" },
+      { code: "FUND04", assetType: "fund", assetLabel: "投資信託", name: "楽天・プラス・オールカントリー株式インデックス", aliases: "らくてんぷらす おるかん 全世界", market: "公募投信", sector: "投資信託", tvRank: null, tvOku: null, sbiNisaRank: null, sbiOut: "圏外", sbiTrend: "―", rakutenNisaRank: 3, rakutenTrend: "→", nisaHoldNote: "楽天残高3位（楽天専用系）", price: 18351, changePct: 0.71, metric: "純資産 1.03兆円", note: "投信残高ポイント還元対象・楽天証券NISA 3位" },
+      { code: "FUND05", assetType: "fund", assetLabel: "投資信託", name: "iFreeNEXT FANG+インデックス", aliases: "ふぁんぐぷらす fang+ テック ハイテク", market: "公募投信", sector: "投資信託", tvRank: null, tvOku: null, sbiNisaRank: 4, sbiTrend: "→", rakutenNisaRank: 6, rakutenTrend: "→", nisaHoldNote: "SBI残高4位 / 楽天残高6位", price: 86609, changePct: 1.45, metric: "純資産 1.29兆円", note: "米大型テック10社集中投資。成長投資枠でのサテライト投資筆頭" },
+      { code: "FUND06", assetType: "fund", assetLabel: "投資信託", name: "eMAXIS Slim 国内株式（日経平均）", aliases: "にっけいへいきん 日本株 emaxis slim", market: "公募投信", sector: "投資信託", tvRank: null, tvOku: null, sbiNisaRank: 5, sbiTrend: "↑", rakutenNisaRank: 8, rakutenTrend: "→", nisaHoldNote: "SBI残高5位 / 楽天残高8位", price: 28646, changePct: 0.95, metric: "純資産 5,373億円", note: "日本株指数の代表格・SBI証券NISA 5位" },
+
+      // --- 国内ETF（4銘柄） ---
+      { code: "1489", assetType: "etf", assetLabel: "国内ETF", name: "NEXT FUNDS 日経平均高配当株50指数連動型上場投信", aliases: "日経高配当50 高配当 etf 1489", market: "プライム", sector: "ETF", tvRank: 85, tvOku: 124.5, sbiNisaRank: 2, sbiTrend: "→", rakutenNisaRank: 2, rakutenTrend: "↓", nisaHoldNote: "国内ETF残高1位（SBI/楽天）", price: 2548, changePct: 0.78, metric: "分配金利回り 3.72%", note: "国内ETF保有残高1位・年4回分配の定番高配当ETF" },
+      { code: "435A", assetType: "etf", assetLabel: "国内ETF", name: "iFreeETF 日本株配当ローテーション戦略", aliases: "配当ローテーション 高配当 etf 435a", market: "プライム", sector: "ETF", tvRank: 145, tvOku: 68.0, sbiNisaRank: 4, sbiTrend: "↑", rakutenNisaRank: 1, rakutenTrend: "↑", nisaHoldNote: "楽天ETF買付1位", price: 2180, changePct: 0.92, metric: "高配当戦略ETF", note: "権利確定月に合わせて高配当株を入れ替える戦略ETF。楽天ETF1位" },
+      { code: "1540", assetType: "etf", assetLabel: "国内ETF", name: "純金上場信託（現物国内保管型）", aliases: "純金 金 ゴールド gold etf 1540", market: "プライム", sector: "ETF", tvRank: 92, tvOku: 112.0, sbiNisaRank: 3, sbiTrend: "→", rakutenNisaRank: 3, rakutenTrend: "↓", nisaHoldNote: "国内ETF残高2位（SBI/楽天）", price: 14820, changePct: 0.54, metric: "現物裏付・金ETF", note: "インフレヘッジ・有事の金需要でNISA ETF3位・売買代金も高水準" },
+      { code: "1321", assetType: "etf", assetLabel: "国内ETF", name: "NEXT FUNDS 日経225連動型上場投信", aliases: "日経225 日経平均 etf 1321", market: "プライム", sector: "ETF", tvRank: 38, tvOku: 265.0, sbiNisaRank: 1, sbiTrend: "→", rakutenNisaRank: 5, rakutenTrend: "↑", nisaHoldNote: "SBI ETF買付1位", price: 61850, changePct: -2.65, metric: "国内最大級ETF", note: "日経平均連動ETF代表格。SBI証券ETF買付1位" }
+    ];
+
+    // =========================================================================
+    // 5. 状態管理・初期化
+    // =========================================================================
+    let records = loadRecords();
+    let selectedRecord = records.find(r => r.code === "8766") || records[0];
+    let currentTvMarket = "ALL";
+    let currentNisaCat = "stock";
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(DATA_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_RECORDS));
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadAllLiveWidgets();
+      renderFallbackPanel();
+      renderDetailSheet(selectedRecord, false);
+      renderTvTable();
+      renderNisaTable();
+      setupSearchAutocomplete();
+      // GitHub Pages等で公開されている場合は自動生成された ranking_data.json を自動取得
+      fetchAutoUpdatedJson(false);
+    });
+
+    async function reloadAllDataAndWidgets() {
+      loadAllLiveWidgets();
+      await fetchAutoUpdatedJson(true);
+    }
+
+    async function fetchAutoUpdatedJson(isManualClick) {
+      const badge = document.getElementById("auto-json-badge");
+      try {
+        const res = await fetch(`./ranking_data.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const payload = await res.json();
+
+        if (payload && Array.isArray(payload.records) && payload.records.length > 0) {
+          records = payload.records;
+          localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(records));
+
+          if (selectedRecord) {
+            const refreshed = records.find(r => r.code === selectedRecord.code);
+            if (refreshed) selectedRecord = refreshed;
+          }
+          renderDetailSheet(selectedRecord, false);
+          renderTvTable();
+          renderNisaTable();
+        }
+
+        if (payload && payload.marketSummary) {
+          fallbackValues = { ...fallbackValues, ...payload.marketSummary };
+          renderFallbackPanel();
+        }
+
+        if (payload && payload.updatedAt) {
+          const tvTs = document.getElementById("tv-data-timestamp");
+          const nisaTs = document.getElementById("nisa-data-timestamp");
+          if (tvTs) tvTs.textContent = `自動取得: ${payload.updatedAt}`;
+          if (nisaTs) nisaTs.textContent = `集計基準: ${payload.updatedAt}`;
+          if (badge) {
+            badge.textContent = `自動更新済 (${payload.updatedAt})`;
+            badge.style.backgroundColor = "#156C3D";
+          }
+        }
+      } catch (e) {
+        if (isManualClick && badge) {
+          badge.textContent = "ローカル/内蔵最新データ表示中";
+        }
+      }
+    }
+
+    function submitSearch() {
+      const input = document.getElementById("search-input");
+      const box = document.getElementById("suggest-box");
+      const val = input.value.trim();
+      box.classList.add("hidden");
+
+      if (!val) {
+        input.focus();
+        return;
+      }
+
+      const hits = findMatchingRecords(val);
+      if (hits.length > 0) {
+        const normCode = normalizeQuery(val).replace(/[^0-9a-z]/g, "");
+        const exact = hits.find(h => normalizeQuery(h.code) === normCode);
+        selectRecord((exact || hits[0]).code, true);
+        return;
+      }
+
+      const cleanCode = normalizeQuery(val).toUpperCase().replace(/[^0-9A-Z]/g, "");
+      const isTickerLike = /^[0-9]{4}$/.test(cleanCode) || /^[0-9]{3}[A-Z]$/.test(cleanCode);
+      const displayCode = isTickerLike ? cleanCode : "UNLISTED";
+      const displayName = isTickerLike ? `東証銘柄コード ${cleanCode}（収録ランキング圏外）` : `${val}（収録ランキング圏外）`;
+
+      const unrecordedObj = {
+        code: displayCode,
+        assetType: "stock",
+        assetLabel: "収録外銘柄",
+        name: displayName,
+        market: "東証全市場",
+        sector: "上位ランキング圏外",
+        tvRank: null,
+        tvOku: null,
+        sbiNisaRank: null,
+        sbiOut: "ランキング圏外",
+        rakutenNisaRank: null,
+        rakutenOut: "ランキング圏外",
+        nisaHoldNote: "SBI/楽天 ランキングトップ30圏外",
+        price: null,
+        changePct: 0,
+        metric: "売買代金トップ100圏外",
+        isUnrecorded: true,
+        rawQuery: val,
+        note: `「${val}」は現在収録中の東証売買代金上位・NISA買付ランキング上位リストには含まれていません（概ね売買代金100億円未満・全市場100位圏外）。本日の売買代金（億円）が分かる場合は、下の「売買代金から順位逆算」で全4,000社中の推定順位を算出できます。`
+      };
+
+      selectedRecord = unrecordedObj;
+      renderDetailSheet(unrecordedObj, false);
+      renderTvTable();
+      renderNisaTable();
+      document.getElementById("detail-sheet").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function clearSearch() {
+      const input = document.getElementById("search-input");
+      input.value = "";
+      document.getElementById("suggest-box").classList.add("hidden");
+      input.focus();
+    }
+
+    function selectRecord(code, shouldScroll = false) {
+      const found = records.find(r => r.code === code);
+      if (!found) return;
+      selectedRecord = found;
+      switchLookupTab("search");
+      document.getElementById("search-input").value = `${found.code} ${found.name}`;
+      document.getElementById("suggest-box").classList.add("hidden");
+      renderDetailSheet(found, false);
+      renderTvTable();
+      renderNisaTable();
+
+      if (shouldScroll) {
+        document.getElementById("detail-sheet").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function getFlowJudgement(rec) {
+      if (rec.isUnrecorded) {
+        return {
+          title: "上位ランキング圏外・個別照会",
+          bg: "#475569",
+          color: "#FFFFFF",
+          detail: "東証売買代金トップ層および主要ネット証券NISA買付上位の圏外銘柄です。直近の売買代金が判明している場合は順位逆算タブで流動性位置を確認できます。"
+        };
+      }
+      const hasTv = typeof rec.tvRank === "number";
+      const bestNisa = Math.min(rec.sbiNisaRank || 999, rec.rakutenNisaRank || 999);
+      const hasNisa = bestNisa < 999;
+
+      if (rec.assetType === "fund") {
+        return {
+          title: "個人・NISA積立主導",
+          bg: "#1E3A8A",
+          color: "#FFFFFF",
+          detail: "公募投資信託のため東証売買代金ランキング対象外。つみたて投資枠の定期買付と長期資産形成資金が主導するコアファンド。"
+        };
+      }
+      if (hasTv && rec.tvRank <= 30 && hasNisa && bestNisa <= 15) {
+        return {
+          title: "機関×個人NISA両輪主力",
+          bg: "#0B2545",
+          color: "#FFFFFF",
+          detail: "東証全市場トップ30の圧倒的流動性と、NISA買付上位の個人投資家人気を兼ね備えた日本株の王道主力銘柄。"
+        };
+      }
+      if (hasTv && rec.tvRank <= 30 && (!hasNisa || bestNisa > 15)) {
+        return {
+          title: "機関・短期資金主導",
+          bg: "#C81E1E",
+          color: "#FFFFFF",
+          detail: "単元投資金額が高い値がさ株や短期回転売買の対象となりやすく、機関・海外投資家・デイトレ資金が商いを牽引。"
+        };
+      }
+      if (hasNisa && bestNisa <= 15) {
+        return {
+          title: "個人・NISA積立主導",
+          bg: "#156C3D",
+          color: "#FFFFFF",
+          detail: "売買代金は中堅〜主力クラスながら、高配当利回りや株主優待の魅力によりNISA口座での買付・長期保有が集中。"
+        };
+      }
+      return {
+        title: "中堅流動性・選別物色",
+        bg: "#475569",
+        color: "#FFFFFF",
+        detail: "市場テーマや決算材料に応じて機関・個人の双方が参加する中堅流動性銘柄。"
+      };
+    }
+
+    function formatTrendArrow(trend) {
+      if (trend === "↑") return `<span class="c-up font-bold ml-1">↑</span>`;
+      if (trend === "↓") return `<span class="c-down font-bold ml-1">↓</span>`;
+      if (trend === "→") return `<span class="c-flat font-bold ml-1">→</span>`;
+      return "";
+    }
+
+    function renderDetailSheet(rec, isReverseMode) {
+      const container = document.getElementById("detail-sheet");
+      const badgeCls = rec.assetType === "stock" ? "badge-stock" : rec.assetType === "fund" ? "badge-fund" : "badge-etf";
+      const flow = getFlowJudgement(rec);
+
+      const topPct = rec.tvRank ? Math.max(0.03, (rec.tvRank / TOTAL_LISTED_STOCKS) * 100).toFixed(2) : null;
+      const cSign = rec.changePct > 0 ? "+" : "";
+      const cCls = rec.changePct > 0 ? "c-up" : rec.changePct < 0 ? "c-down" : "c-flat";
+
+      let tvMainHtml = "";
+      if (rec.tvRank) {
+        tvMainHtml = `
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-mono-num text-2xl sm:text-3xl font-bold text-[#0B2545]">${isReverseMode ? "約" : ""}${rec.tvRank.toLocaleString()}位</span>
+            <span class="text-xs text-slate-600 font-mono-num">/ 約${TOTAL_LISTED_STOCKS.toLocaleString()}社（上位 ${topPct}%）</span>
+          </div>
+          <div class="text-xs font-mono-num font-bold text-slate-800 mt-1">
+            売買代金：${rec.tvOku.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} 億円
+            ${rec.price ? `<span class="ml-2 ${cCls}">（前日比 ${cSign}${rec.changePct.toFixed(2)}%）</span>` : ""}
+          </div>
+        `;
+      } else if (rec.isUnrecorded) {
+        tvMainHtml = `
+          <div class="text-base font-bold text-[#0B2545] my-1">収録ランキング上位圏外（100位以下）</div>
+          <div class="mt-1">
+            <button type="button" onclick="openReverseForQuery('${escapeHtml(rec.rawQuery || rec.code)}')" class="term-btn-primary text-[11px]">
+              本日の売買代金(億円)から順位を逆算する →
+            </button>
+          </div>
+        `;
+      } else {
+        tvMainHtml = `
+          <div class="text-base font-bold text-slate-500 my-1">東証売買代金 対象外（公募投資信託）</div>
+          <div class="text-xs font-mono-num font-bold text-slate-700">${escapeHtml(rec.metric)}</div>
+        `;
+      }
+
+      const sbiRankDisplay = rec.sbiNisaRank
+        ? `${rec.sbiNisaRank}位${formatTrendArrow(rec.sbiTrend)}`
+        : `<span class="text-slate-500 text-sm">${escapeHtml(rec.sbiOut || "圏外")}</span>`;
+
+      const rakutenRankDisplay = rec.rakutenNisaRank
+        ? `${rec.rakutenNisaRank}位${formatTrendArrow(rec.rakutenTrend)}`
+        : `<span class="text-slate-500 text-sm">${escapeHtml(rec.rakutenOut || "圏外")}</span>`;
+
+      const externalLinksHtml = /^[0-9]{4}$|^[0-9]{3}[A-Z]$/.test(rec.code)
+        ? `<div class="flex flex-wrap gap-1.5 mt-1">
+             <a href="https://kabutan.jp/stock/?code=${encodeURIComponent(rec.code)}" target="_blank" rel="noopener noreferrer" class="px-1.5 py-0.5 bg-slate-100 border border-slate-400 text-[#0B2545] font-bold hover:bg-blue-50">株探(${escapeHtml(rec.code)}) ↗</a>
+             <a href="https://finance.yahoo.co.jp/quote/${encodeURIComponent(rec.code)}.T" target="_blank" rel="noopener noreferrer" class="px-1.5 py-0.5 bg-slate-100 border border-slate-400 text-[#0B2545] font-bold hover:bg-blue-50">Yahoo!ファイナンス ↗</a>
+           </div>`
+        : (rec.price ? `株価/基準価額：${rec.price.toLocaleString()}円` : "金額逆算推計データ");
+
+      container.innerHTML = `
+        <div class="term-bar flex-wrap gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="${badgeCls}">${escapeHtml(rec.assetLabel)}</span>
+            <span class="font-mono-num font-bold text-sm px-1.5 py-0.5 bg-white border border-slate-400 text-[#0B2545]">${escapeHtml(rec.code)}</span>
+            <span class="text-sm sm:text-base font-bold text-[#0F172A]">${escapeHtml(rec.name)}</span>
+            <span class="text-xs text-slate-600">（${escapeHtml(rec.market)} / ${escapeHtml(rec.sector)}）</span>
+          </div>
+          <span class="px-2 py-0.5 text-xs font-bold" style="background-color: ${flow.bg}; color: ${flow.color};">
+            需給フロー判定：${flow.title}
+          </span>
+        </div>
+
+        <div class="p-2.5 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+          <!-- ① 東証 売買代金ランキング順位 -->
+          <div class="lg:col-span-4 border border-[#C5CED9] bg-[#F4F6F9] p-2.5 flex flex-col justify-between">
+            <div class="text-[11px] font-bold text-slate-600">① 東証 売買代金ランキング順位</div>
+            <div class="my-1">${tvMainHtml}</div>
+            <div class="text-[11px] text-slate-600 border-t border-slate-300 pt-1 font-mono-num">
+              ${externalLinksHtml}
+            </div>
+          </div>
+
+          <!-- ② NISA買付けランキング順位（SBI証券・楽天証券） -->
+          <div class="lg:col-span-4 border border-[#C5CED9] bg-[#F4F6F9] p-2.5 flex flex-col justify-between">
+            <div class="text-[11px] font-bold text-slate-600">② NISA買付けランキング順位（SBI証券・楽天証券）</div>
+            <div class="grid grid-cols-2 gap-2 my-1 font-mono-num">
+              <div class="bg-white border border-slate-300 px-2 py-1">
+                <div class="text-[10px] text-slate-500">SBI証券 NISA買付</div>
+                <div class="text-lg sm:text-xl font-bold text-[#0B2545]">${sbiRankDisplay}</div>
+              </div>
+              <div class="bg-white border border-slate-300 px-2 py-1">
+                <div class="text-[10px] text-slate-500">楽天証券 NISA買付</div>
+                <div class="text-lg sm:text-xl font-bold text-[#C81E1E]">${rakutenRankDisplay}</div>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-700 border-t border-slate-300 pt-1 font-mono-num">
+              NISA保有残高ランク：${escapeHtml(rec.nisaHoldNote || "―")}
+            </div>
+          </div>
+
+          <!-- ③ 需給・資金フロー解説 -->
+          <div class="lg:col-span-4 border border-[#C5CED9] bg-white p-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1">
+              <span class="text-[11px] font-bold text-[#0B2545]">③ 需給・銘柄サマリー</span>
+              <span class="text-[11px] font-mono-num font-bold text-slate-700 bg-slate-100 px-1.5 border border-slate-300">${escapeHtml(rec.metric)}</span>
+            </div>
+            <div class="text-xs text-slate-800 mt-1.5 leading-snug">
+              ${escapeHtml(rec.note)}
+            </div>
+            <div class="text-[11px] text-slate-600 mt-1.5 pt-1 border-t border-slate-200 leading-snug">
+              ${escapeHtml(flow.detail)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. 売買代金から順位逆算（任意銘柄用）
+    // =========================================================================
+    function quickReverse(oku) {
+      document.getElementById("rev-oku-input").value = oku;
+      calculateReverseRank();
+    }
+
+    function estimateRankFromOku(oku) {
+      if (oku >= 3420) return 1;
+      const anchors = [
+        { o: 3420.5, r: 1 },
+        { o: 1120.7, r: 10 },
+        { o: 409.7,  r: 20 },
+        { o: 393.7,  r: 24 },
+        { o: 198.0,  r: 52 },
+        { o: 137.9,  r: 76 },
+        { o: 105.4,  r: 98 },
+        { o: 43.1,   r: 196 },
+        { o: 19.6,   r: 315 },
+        { o: 7.6,    r: 489 },
+        { o: 2.5,    r: 1000 },
+        { o: 0.5,    r: 2200 },
+        { o: 0.05,   r: 3600 }
+      ];
+      for (let i = 0; i < anchors.length - 1; i++) {
+        const hi = anchors[i];
+        const lo = anchors[i + 1];
+        if (oku <= hi.o && oku >= lo.o) {
+          const ratio = (Math.log(hi.o) - Math.log(Math.max(0.05, oku))) / (Math.log(hi.o) - Math.log(lo.o));
+          return Math.max(1, Math.round(hi.r + ratio * (lo.r - hi.r)));
+        }
+      }
+      return 3950;
+    }
+
+    function calculateReverseRank() {
+      const raw = parseFloat(document.getElementById("rev-oku-input").value);
+      const oku = isNaN(raw) || raw <= 0 ? 100 : raw;
+      const memo = document.getElementById("rev-name-input").value.trim();
+      const estRank = estimateRankFromOku(oku);
+
+      const calcRecord = {
+        code: memo ? "任意入力" : "CALC",
+        assetType: "stock",
+        assetLabel: "順位逆算",
+        name: memo || `任意銘柄（売買代金 ${oku.toLocaleString()}億円）`,
+        market: "東証全市場",
+        sector: "売買代金ベース推計",
+        tvRank: estRank,
+        tvOku: oku,
+        sbiNisaRank: null,
+        rakutenNisaRank: null,
+        nisaHoldNote: "任意金額からの推計照会",
+        price: null,
+        changePct: 0,
+        metric: `全市場上位 ${((estRank / TOTAL_LISTED_STOCKS) * 100).toFixed(2)}%`,
+        note: `本日の売買代金 ${oku.toLocaleString()}億円は、東証全市場（約4,000社）の中で推定 約${estRank.toLocaleString()}位相当の流動性水準です。`
+      };
+      renderDetailSheet(calcRecord, true);
+    }
+
+    // =========================================================================
+    // 9. デュアル・ランキング並列テーブル描画 & レイアウト切替
+    // =========================================================================
+    function setDisplayMode(mode) {
+      ["dual", "tv", "nisa"].forEach(m => {
+        document.getElementById(`mode-btn-${m}`).classList.toggle("active", m === mode);
+      });
+
+      const grid = document.getElementById("dual-grid-container");
+      const panelTv = document.getElementById("panel-tv-rank");
+      const panelNisa = document.getElementById("panel-nisa-rank");
+
+      if (mode === "dual") {
+        grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-3 items-start";
+        panelTv.classList.remove("hidden");
+        panelNisa.classList.remove("hidden");
+      } else if (mode === "tv") {
+        grid.className = "grid grid-cols-1 gap-3 items-start";
+        panelTv.classList.remove("hidden");
+        panelNisa.classList.add("hidden");
+      } else {
+        grid.className = "grid grid-cols-1 gap-3 items-start";
+        panelTv.classList.add("hidden");
+        panelNisa.classList.remove("hidden");
+      }
+    }
+
+    function setTvMarket(mkt) {
+      currentTvMarket = mkt;
+      ["ALL", "プライム", "スタンダード", "グロース"].forEach(m => {
+        const btn = document.getElementById(`tv-mkt-${m}`);
+        if (btn) btn.classList.toggle("active", m === mkt);
+      });
+      renderTvTable();
+    }
+
+    function renderTvTable() {
+      const band = document.getElementById("tv-band-select").value;
+      let list = records.filter(r => typeof r.tvRank === "number");
+
+      if (currentTvMarket !== "ALL") {
+        list = list.filter(r => r.market === currentTvMarket);
+      }
+      if (band === "TOP10") {
+        list = list.filter(r => r.tvRank <= 10);
+      } else if (band === "TOP30") {
+        list = list.filter(r => r.tvRank <= 30);
+      }
+
+      list.sort((a, b) => a.tvRank - b.tvRank);
+      document.getElementById("tv-count-label").textContent = `${list.length}銘柄表示`;
+
+      const tbody = document.getElementById("tv-tbody");
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-5 text-slate-500">該当条件に一致する収録銘柄がありません。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => {
+        const isSelected = selectedRecord && selectedRecord.code === r.code;
+        const cSign = r.changePct > 0 ? "+" : "";
+        const cCls = r.changePct > 0 ? "c-up" : r.changePct < 0 ? "c-down" : "c-flat";
+        return `
+          <tr class="cursor-pointer ${isSelected ? "selected-row" : ""}" onclick="selectRecord('${r.code}', true)">
+            <td class="text-center font-mono-num font-bold">${r.tvRank}位</td>
+            <td class="text-center font-mono-num font-bold text-[#0B2545]">${escapeHtml(r.code)}</td>
+            <td class="text-left font-bold">${escapeHtml(r.name)}</td>
+            <td class="text-center text-slate-700">${escapeHtml(r.market)}</td>
+            <td class="text-right font-mono-num font-bold">${r.tvOku.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+            <td class="text-right font-mono-num font-bold ${cCls}">${cSign}${r.changePct.toFixed(2)}%</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function setNisaCategory(cat) {
+      currentNisaCat = cat;
+      ["stock", "fund", "etf"].forEach(c => {
+        const btn = document.getElementById(`nisa-cat-${c}`);
+        if (btn) btn.classList.toggle("active", c === cat);
+      });
+      renderNisaTable();
+    }
+
+    function renderNisaTable() {
+      const sortMode = document.getElementById("nisa-sort-select").value;
+      let list = records.filter(r =>
+        r.assetType === currentNisaCat &&
+        (typeof r.sbiNisaRank === "number" || typeof r.rakutenNisaRank === "number")
+      );
+
+      const getAvg = (x) => {
+        if (x.sbiNisaRank && x.rakutenNisaRank) return (x.sbiNisaRank + x.rakutenNisaRank) / 2;
+        if (x.sbiNisaRank) return x.sbiNisaRank + 1.5;
+        if (x.rakutenNisaRank) return x.rakutenNisaRank + 1.5;
+        return 999;
+      };
+
+      list.sort((a, b) => {
+        if (sortMode === "sbi") return (a.sbiNisaRank || 999) - (b.sbiNisaRank || 999);
+        if (sortMode === "rakuten") return (a.rakutenNisaRank || 999) - (b.rakutenNisaRank || 999);
+        return getAvg(a) - getAvg(b);
+      });
+
+      document.getElementById("nisa-count-label").textContent = `${list.length}件表示`;
+
+      const tbody = document.getElementById("nisa-tbody");
+      tbody.innerHTML = list.map((r, idx) => {
+        const isSelected = selectedRecord && selectedRecord.code === r.code;
+        const sbiStr = r.sbiNisaRank ? `${r.sbiNisaRank}位` : `<span class="text-slate-400 text-[10px]">${escapeHtml(r.sbiOut || "圏外")}</span>`;
+        const rakStr = r.rakutenNisaRank ? `${r.rakutenNisaRank}位` : `<span class="text-slate-400 text-[10px]">${escapeHtml(r.rakutenOut || "圏外")}</span>`;
+        const tagCls = r.assetType === "stock" ? "badge-stock" : r.assetType === "fund" ? "badge-fund" : "badge-etf";
+
+        return `
+          <tr class="cursor-pointer ${isSelected ? "selected-row" : ""}" onclick="selectRecord('${r.code}', true)">
+            <td class="text-center font-mono-num font-bold text-[#0B2545]">${idx + 1}位</td>
+            <td class="text-center font-mono-num text-slate-700">${escapeHtml(r.code)}</td>
+            <td class="text-left font-bold">${escapeHtml(r.name)}</td>
+            <td class="text-center font-mono-num font-bold">${sbiStr}</td>
+            <td class="text-center font-mono-num font-bold text-[#C81E1E]">${rakStr}</td>
+            <td class="text-center"><span class="${tagCls}">${escapeHtml(r.assetLabel)}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 10. CSVインポート・エクスポート・リセット
+    // =========================================================================
+    function importCsvFile() {
+      const input = document.getElementById("csv-file-input");
+      const statusEl = document.getElementById("csv-status-text");
+      if (!input.files || input.files.length === 0) {
+        statusEl.textContent = "※CSVファイルを選択してください。";
+        statusEl.className = "text-xs font-bold c-up";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const lines = e.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          if (lines.length < 2) throw new Error("データ行がありません。");
+
+          const imported = [];
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(",");
+            if (cols.length < 6) continue;
+            const code = cols[0].trim();
+            const assetType = (cols[1] || "stock").trim();
+            const name = (cols[2] || code).trim();
+            const market = (cols[3] || "プライム").trim();
+            const sector = (cols[4] || "その他").trim();
+            const tvRank = parseInt(cols[5], 10) || null;
+            const tvOku = parseFloat(cols[6]) || null;
+            const sbiNisaRank = parseInt(cols[7], 10) || null;
+            const sbiTrend = (cols[8] || "→").trim();
+            const rakutenNisaRank = parseInt(cols[9], 10) || null;
+            const rakutenTrend = (cols[10] || "→").trim();
+            const nisaHoldNote = (cols[11] || "―").trim();
+            const price = parseFloat(cols[12]) || null;
+            const changePct = parseFloat(cols[13]) || 0;
+            const metric = (cols[14] || "―").trim();
+            const note = (cols[15] || "CSV取込データ").trim();
+
+            imported.push({
+              code,
+              assetType,
+              assetLabel: assetType === "fund" ? "投資信託" : assetType === "etf" ? "国内ETF" : "国内株",
+              name,
+              aliases: name,
+              market,
+              sector,
+              tvRank,
+              tvOku,
+              sbiNisaRank,
+              sbiTrend,
+              rakutenNisaRank,
+              rakutenTrend,
+              nisaHoldNote,
+              price,
+              changePct,
+              metric,
+              note
+            });
+          }
+
+          if (imported.length === 0) throw new Error("有効なデータ行を読み込めませんでした。");
+          records = imported;
+          localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(records));
+          selectedRecord = records[0];
+          renderDetailSheet(selectedRecord, false);
+          renderTvTable();
+          renderNisaTable();
+
+          const now = new Date();
+          const pad = (n) => String(n).padStart(2, "0");
+          const csvTime = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())} CSV取込`;
+          const tvTs = document.getElementById("tv-data-timestamp");
+          const nisaTs = document.getElementById("nisa-data-timestamp");
+          if (tvTs) tvTs.textContent = `基準: ${csvTime}`;
+          if (nisaTs) nisaTs.textContent = `集計基準: ${csvTime}`;
+
+          statusEl.textContent = `完了：${imported.length}件のデータを反映・保存しました。`;
+          statusEl.className = "text-xs font-bold c-down";
+        } catch (err) {
+          statusEl.textContent = `エラー：${err.message}`;
+          statusEl.className = "text-xs font-bold c-up";
+        }
+      };
+      reader.readAsText(input.files[0], "UTF-8");
+    }
+
+    function exportSampleCsv() {
+      const header = "code,assetType,name,market,sector,tvRank,tvOku,sbiNisaRank,sbiTrend,rakutenNisaRank,rakutenTrend,nisaHoldNote,price,changePct,metric,note";
+      const rows = records.slice(0, 12).map(r => [
+        r.code,
+        r.assetType,
+        `"${r.name}"`,
+        r.market,
+        r.sector,
+        r.tvRank || "",
+        r.tvOku || "",
+        r.sbiNisaRank || "",
+        r.sbiTrend || "→",
+        r.rakutenNisaRank || "",
+        r.rakutenTrend || "→",
+        `"${r.nisaHoldNote || ""}"`,
+        r.price || "",
+        r.changePct,
+        `"${r.metric}"`,
+        `"${r.note}"`
+      ].join(","));
+      const csv = "\uFEFF" + [header, ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "stock_nisa_ranking_sample.csv";
+      a.click();
+    }
+
+    function resetDataset() {
+      localStorage.removeItem(DATA_STORAGE_KEY);
+      records = JSON.parse(JSON.stringify(DEFAULT_RECORDS));
+      selectedRecord = records.find(r => r.code === "8766") || records[0];
+      renderDetailSheet(selectedRecord, false);
+      renderTvTable();
+      renderNisaTable();
+      const tvTs = document.getElementById("tv-data-timestamp");
+      const nisaTs = document.getElementById("nisa-data-timestamp");
+      if (tvTs) tvTs.textContent = "基準: 2026/12/04 15:30大引け";
+      if (nisaTs) nisaTs.textContent = "集計基準: 2026/12/04週次確定";
+      const statusEl = document.getElementById("csv-status-text");
+      statusEl.textContent = "基準データに復元しました。";
+      statusEl.className = "text-xs font-bold text-[#0B2545]";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
